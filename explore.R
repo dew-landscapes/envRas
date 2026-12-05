@@ -10,12 +10,7 @@ tmap_options(basemap.server = c(OSM = "OpenTopoMap"
              )
 
 # tars -------
-tars <- yaml::read_yaml("_targets.yaml")
-
-script <- "sat_var"
-targets::tar_config_set(store = tars[[script]]$store
-                        , script = tars[[script]]$script
-                        )
+envTargets::config("climate")
 
 if(FALSE) {
   
