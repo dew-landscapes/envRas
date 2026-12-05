@@ -11,6 +11,7 @@ tar_source(c("R/make_date_df.R"
              , "R/download_nc_raw.R"
              , "R/mung_climate.R"
              , "R/make_bioclim_rasters.R"
+             , "R/make_runtime_summary.R"
              , "R/disagg_ras.R"
              , "R/make_cube_dir.R"
              )
@@ -86,7 +87,7 @@ targets <- list(
                )
   , tar_target(raw_layer_df
                , tibble::tibble(start_date = seq(min(date_df$start_date), max(date_df$end_date), by = "month")) |>
-                 dplyr::cross_join(tibble::tibble(layer = settings_climate$layers))|>
+                 dplyr::cross_join(tibble::tibble(layer = settings_climate$layers)) |>
                  dplyr::mutate(func = dplyr::case_when(grepl("min", layer) ~ "min"
                                                        , grepl("max", layer) ~ "max"
                                                        , TRUE ~ "mean"
@@ -128,6 +129,12 @@ targets <- list(
                , deployment = "main"
                )
   ## run time climate ----------
+  , tar_target(mung_directory
+               , make_cube_dir(set_scale = envFunc::extract_scale("mung_climate", scales = scales_file)
+                               , set_source = settings_climate
+                               , cube_dir = settings$cube_dir
+                               )
+               )
   , tar_target(run_time_layer_df
                , date_df |>
                  dplyr::mutate(run_time_id = dplyr::row_number()
@@ -147,7 +154,7 @@ targets <- list(
                                     dplyr::select(start_date, layer, func, path)
                                   , relationship = "many-to-many"
                                   ) |>
-                 dplyr::mutate(out_file = fs::path(cube_directory
+                 dplyr::mutate(out_file = fs::path(mung_directory
                                                    , paste0(layer, "__", func, "__"
                                                             , min(start_date)
                                                             , ".tif"
@@ -174,24 +181,40 @@ targets <- list(
                )
   ## bioclim ------
   , tar_target(bioclim_files_df
-               , envRaster::name_env_tif(cube_directory, parse = TRUE) |>
-                 dplyr::filter(! grepl("bio", layer)) |>
+               , envRaster::name_env_tif(mung_directory, parse = TRUE) |>
                  dplyr::left_join(tibble::enframe(run_time_layer, name = "branch", value = "path")) |>
                  dplyr::select(layer, func, start_date, path) |>
                  dplyr::mutate(year = lubridate::year(start_date)) |>
                  tidyr::nest(files = -c(year))
                )
-  , tar_target(name = bioclim
-               , command = make_bioclim_rasters(files_df = bioclim_files_df$files[[1]]
-                                                , out_dir = cube_directory
-                                                , force_new = FALSE
-                                                )
+  , tar_target(bioclim
+               , make_bioclim_rasters(files_df = bioclim_files_df$files[[1]]
+                                      , out_dir = cube_directory
+                                      , force_new = FALSE
+                                      )
                , format = "file"
                , pattern = map(bioclim_files_df)
                )
+  ## layer summary ------
+  , tar_target(layer_files_df
+               , envRaster::name_env_tif(mung_directory, parse = TRUE) |>
+                 dplyr::filter(grepl("vpd", layer)) |> # Only need vpd summarised
+                 dplyr::left_join(tibble::enframe(run_time_layer, name = "branch", value = "path")) |>
+                 dplyr::select(layer, func, start_date, path) |>
+                 dplyr::mutate(year = lubridate::year(start_date)) |>
+                 tidyr::nest(files = -c(year))
+               )
+  , tar_target(layer_summary
+               , make_runtime_summary(files_df = layer_files_df$files[[1]]
+                                      , out_dir = cube_directory
+                                      , force_new = FALSE
+                                      )
+               , format = "file"
+               , pattern = map(layer_files_df)
+               )
   ## disaggregate  -------
   , tar_target(disagg_df
-               , tibble::tibble(path = bioclim)
+               , tibble::tibble(path = c(bioclim, layer_summary))
                )
   , tar_target(disagg_grid_path
                , tar_read(base_grid_path
