@@ -32,6 +32,11 @@ targets <- list(
                 , fs::path(tars$setup$store, "objects", "settings")
                 , readRDS(!!.x)
                 )
+  ### satellite -----
+  , tar_file_read(settings_satellite
+                  , fs::path(tars$satellite$store, "objects", "settings_satellite")
+                  , readRDS(!!.x)
+                  )
   ### sat_var ------
   , tar_file_read(settings_sat_var
                   , "settings/sat_var.yaml"
@@ -45,7 +50,7 @@ targets <- list(
   ## cube directory ------
   , tar_target(cube_directory
                , make_cube_dir(set_scale = settings
-                               , set_source = settings_sat_var
+                               , set_source = settings_satellite
                                , cube_dir = settings$cube_dir
                                )
                )
