@@ -29,3 +29,16 @@ raw_climate:
     res_y: 1000
     grain_time: "P1M" # must be either P1M or P1Y (used to set contexts)
     run_time: NULL
+
+mung_climate:
+  extent:
+    vector: "sa_br_dissolve"
+    filt_col: NULL
+    filt_level: NULL
+    buffer: 0
+    extent_time: "P50Y" # must be a period of years
+  grain:
+    res_x: 1000
+    res_y: 1000
+    grain_time: "P1M" # must be either P1M or P1Y (used to set contexts)
+    run_time: "P10Y"
