@@ -93,28 +93,19 @@ save_dea_layer <- function(items
       
     }
     
-    if(is_static) {
-      
-      if(!is.null(res)) {
+    if(all(is_static, !is.null(res))) {
         
-        new_file <-gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}(?=\\.tif$)"
-                        , "static"
-                        , res
-                        ) 
+      fs::file_copy(res
+                    , out_file
+                    )
         
-        fs::file_copy(res
-                      , new_file
-                      )
-        
-        if(file.exists(new_file)) fs::file_delete(res)
-        
-      }  
+      if(file.exists(res)) fs::file_delete(res)  
       
     }
     
-  } else result <- out_file
+  } else res <- out_file
   
-  return(as.character(result))
+  return(as.character(res))
     
 }
 
