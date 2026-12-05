@@ -41,10 +41,7 @@ if(FALSE) {
   
   # individual tar_make-------
   
-  script <- "setup"
-  tar_config_set(store = tars[[script]]$store
-                 , script = tars[[script]]$script
-                 )
+  envTargets::config("setup")
   
   tar_visnetwork(label = "time"
                  , physics = TRUE
