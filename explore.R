@@ -16,7 +16,9 @@ if(FALSE) {
   
   # individual tar_make-------
   
-  tar_visnetwork(label = "time")
+  tar_visnetwork(label = "time"
+                 , physics = TRUE
+                 )
   
   tar_poll()
   tar_dispatched()
