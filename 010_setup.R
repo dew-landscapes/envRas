@@ -36,6 +36,9 @@ list(
                    , envFunc::extract_scale(scales = scales_file)
                    )
                )
+  , tar_target(settings_coarse
+               , envFunc::extract_scale(element = "coarse", scales = scales_file)
+               )
   ### satellite ------
   # for base grid
   , tar_file_read(settings_satellite
@@ -80,8 +83,16 @@ list(
   ## cube directory ------
   , tar_target(cube_directory
                , make_cube_dir(set_scale = settings
-                               , set_source = settings_satellite
+                               , set_source = NULL
                                , cube_dir = settings$cube_dir
+                               , is_static = TRUE
+                               )
+               )
+  , tar_target(cube_directory_coarse
+               , make_cube_dir(set_scale = settings_coarse
+                               , set_source = NULL
+                               , cube_dir = settings$cube_dir
+                               , is_static = TRUE
                                )
                )
   ### base grid -------
@@ -90,9 +101,23 @@ list(
                                            , out_res = settings$grain$res_x
                                            , out_epsg = settings$crs$proj
                                            , use_mask = extent_sf
-                                           , out_file = fs::path(dirname(cube_directory), "base.tif")
+                                           , out_file = fs::path(cube_directory, "base.tif")
                                            , overwrite = TRUE
                                            , ret = "path"
+                                           , force_new = FALSE
+                                           , datatype = "INT1U"
+                                           )
+               , format = "file"
+               )
+  , tar_target(base_grid_path_coarse
+               , envRaster::make_base_grid(aoi = extent_sf
+                                           , out_res = settings$grain$res_x
+                                           , out_epsg = settings$crs$proj
+                                           , use_mask = extent_sf
+                                           , out_file = fs::path(cube_directory_coarse, "base.tif")
+                                           , overwrite = TRUE
+                                           , ret = "path"
+                                           , force_new = FALSE
                                            , datatype = "INT1U"
                                            )
                , format = "file"
