@@ -65,7 +65,7 @@ targets <- list(
                   , readRDS(!!.x)
                   )
   ## cube directory ------
-  , tar_target(cube_directory
+  , tar_target(cube_directory_coarse
                , make_cube_dir(set_scale = envFunc::extract_scale("coarse", scales = scales_file)
                                , set_source = settings_climate
                                , cube_dir = settings$cube_dir
@@ -193,7 +193,7 @@ targets <- list(
                )
   , tar_target(bioclim
                , make_bioclim_rasters(files_df = bioclim_files_df$files[[1]]
-                                      , out_dir = cube_directory
+                                      , out_dir = cube_directory_coarse
                                       , force_new = FALSE
                                       , base_grid_path = base_grid_path_coarse
                                       )
@@ -211,7 +211,7 @@ targets <- list(
                )
   , tar_target(layer_summary
                , make_runtime_summary(files_df = layer_files_df$files[[1]]
-                                      , out_dir = cube_directory
+                                      , out_dir = cube_directory_coarse
                                       , force_new = FALSE
                                       , base_grid_path = base_grid_path_coarse
                                       )
@@ -226,14 +226,19 @@ targets <- list(
                , targets::tar_read(base_grid_path, store = tars$setup$store)
                , format = "file"
                )
-  , tar_target(name = disagg
-               , command = disagg_ras(input_ras_path = disagg_df$path
-                                      , base_grid_path = disagg_grid_path
-                                      , in_res = envFunc::extract_scale("coarse", scales = scales_file)$grain$res_x
-                                      , out_dir = dirname(disagg_grid_path)
-                                      , force_new = FALSE
-                                      )
+  , tar_target(cube_directory_fine
+               , targets::tar_read(cube_directory
+                                   , store = tars$satellite$store
+                                   ) |>
+                 dirname()
+               )
+  , tar_target(disagg
+               , disagg_ras(input_ras_path = disagg_df$path
+                            , base_grid_path = base_grid_path_fine
+                            , in_res = envFunc::extract_scale("coarse", scales = scales_file)$grain$res_x
                             , out_dir = cube_directory_fine
+                            , force_new = FALSE
+                            )
                , format = "file"
                , pattern = map(disagg_df)
                )
