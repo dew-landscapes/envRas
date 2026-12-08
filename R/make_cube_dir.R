@@ -1,7 +1,14 @@
 make_cube_dir <- function(set_scale
                           , set_source
                           , cube_dir
+                          , is_static = FALSE
                           ) {
+  
+  if(is_static) {
+    
+    set_scale$grain[grepl("time|temporal", names(set_scale$grain))] <- "static"
+    
+  }
   
   a <- fs::path(cube_dir
                   , envRaster::name_env_tif(x = c(set_scale$extent
@@ -16,6 +23,8 @@ make_cube_dir <- function(set_scale
                   )
   
   a <- gsub("__\\/", "/", a)
+  a <- gsub("\\/__", "/", a)
+  a <- gsub("\\/$", "", a)
   
   if(!dir.exists(a)) {
   
