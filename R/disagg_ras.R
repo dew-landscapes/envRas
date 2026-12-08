@@ -2,7 +2,6 @@
 disagg_ras <- function(input_ras_path
                        , base_grid_path
                        , in_res
-                       , out_res
                        , out_dir = dirname(base_grid_path)
                        , force_new = TRUE
                        , proj_method = "bilinear"
