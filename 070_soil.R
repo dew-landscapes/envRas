@@ -35,12 +35,13 @@ targets <- list(
                , make_cube_dir(set_scale = settings
                                , set_source = settings_soil
                                , cube_dir = settings$cube_dir
+                               , is_static = TRUE
                                )
                )
-  ### base grid -------
+  ### base grid path-------
   , tar_target(base_grid_path
-               , fs::path(dirname(cube_directory), "base.tif") |>
-                 as.character()
+               , targets::tar_read(base_grid_path, store = tars$setup$store)
+               , format = "file"
                )
   ## download cube -------
   ## prep -------

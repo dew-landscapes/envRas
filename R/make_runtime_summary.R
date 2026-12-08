@@ -1,9 +1,8 @@
 make_runtime_summary <- function(files_df
-                                 , scale = 1
-                                 , offset = 0
                                  , out_dir
                                  , force_new = TRUE
                                  , summ_stats = c("mean", "min", "max")
+                                 , base_grid_path
                                  ) {
   
   layer <- unique(files_df$layer)
@@ -25,14 +24,13 @@ make_runtime_summary <- function(files_df
                
                           if(any(!file.exists(out_file), force_new)) {
                             
-                            r <- terra::rast(files_df$path)
-                            
-                            terra::app(x = r
-                                       , fun = func
-                                       , filename = out_file
-                                       , overwrite = TRUE
-                                       , wopt = list(datatype = "INT2S")
-                                       )
+                            r <- terra::rast(files_df$path) |>
+                              terra::app(fun = func) |>
+                              terra::project(y = terra::rast(base_grid_path)
+                                             , filename = out_file
+                                             , overwrite = TRUE
+                                             , datatype = "INT2S"
+                                             )
                             
                           }
                           

@@ -49,12 +49,13 @@ targets <- list(
                , make_cube_dir(set_scale = settings
                                , set_source = settings_dem
                                , cube_dir = settings$cube_dir
+                               , is_static = TRUE
                                )
                )
-  ### base grid -------
+  ### base grid path-------
   , tar_target(base_grid_path
-               , fs::path(dirname(cube_directory), "base.tif") |>
-                 as.character()
+               , targets::tar_read(base_grid_path, store = tars$setup$store)
+               , format = "file"
                )
   ## prep -------
   ### dates -------
@@ -131,13 +132,13 @@ targets <- list(
                )
   ## mung to coarse grid ----------
   ## aggregate -------
-  , tar_target(aggregate_grid_path
-               , tar_read(run_time_layer, store = tars$climate$store)[[1]]
+  , tar_target(base_grid_path_coarse
+               , tar_read(base_grid_path_coarse, store = tars$setup$store)
                , format = "file"
                )
   , tar_target(name = agg_mean
                , command = aggregate_ras(input_ras_path = download
-                                         , base_grid_path = aggregate_grid_path
+                                         , base_grid_path = base_grid_path_coarse
                                          , in_res = settings$grain$res_x
                                          , out_res = envFunc::extract_scale("coarse", scales = scales_file)$grain$res_x
                                          , force_new = FALSE
@@ -147,7 +148,7 @@ targets <- list(
                )
   , tar_target(name = agg_sd
                , command = aggregate_ras(input_ras_path = download
-                                         , base_grid_path = aggregate_grid_path
+                                         , base_grid_path = base_grid_path_coarse
                                          , in_res = settings$grain$res_x
                                          , out_res = envFunc::extract_scale("coarse", scales = scales_file)$grain$res_x
                                          , force_new = FALSE

@@ -2,6 +2,7 @@ make_bioclim_rasters <- function(files_df
                                  , scale = 1
                                  , offset = 0
                                  , out_dir
+                                 , base_grid_path
                                  , force_new = TRUE
                                  ) {
   
@@ -41,7 +42,9 @@ make_bioclim_rasters <- function(files_df
                                 use_scale <- envRaster::ras_layers$scale[envRaster::ras_layers$layer == use_x]
                                 use_offset <- envRaster::ras_layers$offset[envRaster::ras_layers$layer == use_x]
                                 
-                                terra::writeRaster(bc[[x]]
+                                terra::writeRaster(terra::project(x = bc[[x]]
+                                                                  , y = terra::rast(base_grid_path)
+                                                                  )
                                                    , filename = out_file
                                                    , overwrite = TRUE
                                                    , names = use_x

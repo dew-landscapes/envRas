@@ -56,10 +56,10 @@ targets <- list(
                                , cube_dir = settings$cube_dir
                                )
                )
-  ### base grid -------
+  ### base grid path-------
   , tar_target(base_grid_path
-               , fs::path(dirname(cube_directory), "base.tif") |>
-                 as.character()
+               , targets::tar_read(base_grid_path, store = tars$setup$store)
+               , format = "file"
                )
   ## prep -------
   ### dates -------

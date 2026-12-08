@@ -50,6 +50,10 @@ targets <- list(
                , "settings/scales.yaml"
                , format = "file"
                )
+  , tar_target(base_grid_path_coarse
+               , targets::tar_read(base_grid_path_coarse, store = tars$setup$store)
+               , format = "file"
+               )
   ### climate ------
   , tar_file_read(settings_climate
                   , "settings/climate.yaml"
@@ -191,6 +195,7 @@ targets <- list(
                , make_bioclim_rasters(files_df = bioclim_files_df$files[[1]]
                                       , out_dir = cube_directory
                                       , force_new = FALSE
+                                      , base_grid_path = base_grid_path_coarse
                                       )
                , format = "file"
                , pattern = map(bioclim_files_df)
@@ -208,6 +213,7 @@ targets <- list(
                , make_runtime_summary(files_df = layer_files_df$files[[1]]
                                       , out_dir = cube_directory
                                       , force_new = FALSE
+                                      , base_grid_path = base_grid_path_coarse
                                       )
                , format = "file"
                , pattern = map(layer_files_df)
@@ -216,10 +222,9 @@ targets <- list(
   , tar_target(disagg_df
                , tibble::tibble(path = c(bioclim, layer_summary))
                )
-  , tar_target(disagg_grid_path
-               , tar_read(base_grid_path
-                          , store = tars$satellite$store
-                          )
+  , tar_target(base_grid_path_fine
+               , targets::tar_read(base_grid_path, store = tars$setup$store)
+               , format = "file"
                )
   , tar_target(name = disagg
                , command = disagg_ras(input_ras_path = disagg_df$path
@@ -228,6 +233,7 @@ targets <- list(
                                       , out_dir = dirname(disagg_grid_path)
                                       , force_new = FALSE
                                       )
+                            , out_dir = cube_directory_fine
                , format = "file"
                , pattern = map(disagg_df)
                )

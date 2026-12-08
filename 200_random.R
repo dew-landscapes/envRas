@@ -46,7 +46,7 @@ list(
   ## random -------
   ### split ------
   , tar_target(base_grid_path
-               , targets::tar_read(base_grid_path, store = tars$satellite$store)
+               , targets::tar_read(base_grid_path, store = tars$setup$store)
                , format = "file"
                )
   , tar_target(tiles_df
