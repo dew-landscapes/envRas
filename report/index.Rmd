@@ -2,137 +2,121 @@
 title: "Environmental rasters for South Australia"
 author:
 - Nigel Willoughby
-- Trevor Hobbs
-- Joel Allen
+- Joel Allan
 - Simeon Zylinski
+- Trevor Hobbs
 - Andrew West
 - Department for Environment and Water
 date: "`r format(Sys.time(), '%A, %d %B, %Y. %H:%M')`"
+output:
+  bookdown::gitbook:
+    css: style.css
 link-citations: yes
+csl: bib_style.csl
 bibliography:
--  "`r fs::path('H:', 'data', 'bib', 'refs.bib')`"
--  "`r here::here('report', 'packages.bib')`"
-always_allow_html: yes
-description: R code to generate environmental rasters
+-  refs.bib
+-  packages.bib
+-  bio_all.bib
 ---
+
+```{css, echo=FALSE}
+table caption {
+  /* for full width captions even if table is not */
+  display: block !important;
+  width: 100% !important;
+  caption-side: top;
+  text-align: left;
+}
+```
 
 ```{r setup, echo = FALSE, warning = FALSE, error = FALSE, message = FALSE}
 
-  repo_link <- paste0("https://github.com/Acanthiza/", basename(here::here()))
+library(targets)
 
-  #------Bibliography-------
+tars <- yaml::read_yaml(here::here("_targets.yaml"))
 
-  ## generic bib----
-  bib_file <- fs::path("H:", "data", "bib", "refs.bib")
+if(isTRUE(getOption('knitr.in.progress'))) {
   
-  ## specific bib-------
-  out_file <- here::here("report", "bib_style.csl")
+  add_dots <- ".."
+  
+  # these tars only work inside a knit (otherwise use _targets.yaml directly)
+  tars <- yaml::read_yaml(here::here("_targets.yaml")) |>
+    purrr::modify_tree(leaf = \(x) gsub("\\.\\.\\/\\.\\.", "../../..", x))
+  
+  # packages ------
+  packages <- envFunc::check_packages(sort(unique(unlist(unname(yaml::read_yaml(here::here("settings", "packages.yaml"))))))
+                                      , bib = TRUE
+                                      , lib = TRUE
+                                      , update_env = TRUE
+                                      , file = here::here("report", "packages.bib")
+                                      )
+  
+} else {
+  
+  add_dots <- "."
+  
+  library(magrittr)
+  library(envReport)
+  library(envClean)
+  library(tmap)
+  library(ggplot2)
+  library(ggridges)
+  library(dplyr)
+  library(envFunc)
+  library(forcats)
+  
+}
 
-  if(!file.exists(out_file)) {
-    
-    url <- "https://raw.githubusercontent.com/citation-style-language/styles/master/emu-austral-ornithology.csl"
-    download.file(url, here::here("report", "bib_style.csl"))
-    
-  }
+# directories -------
+data_dir <- yaml::read_yaml(here::here("settings/setup.yaml"))$data_dir
 
-  unlink(here::here("report", "packages.bib"))
-  
-  knitr::write_bib(x = packages
-                   , file = here::here("report", "packages.bib")
-                   )
-  
-  #--------knitr options--------
-  
-  knitr::opts_knit$set(eval.after = "fig.cap" 
-                       , output_dir = here::here("report")
-                       , progress = FALSE
-                       )
+## setup -------
+tar_load(c(matches("settings|_sf"), bin, env_df
+           , unused_bio, unused_env
+           , lc_tidy
+           , lulandcover_eco
+           , env_df, env_df_info, random_env
+           )
+         , store = tars$setup$store
+         )
 
-  
-  knitr::opts_chunk$set(echo = FALSE
-                        , warning = FALSE
-                        , error = FALSE
-                        , message = FALSE
-                        , tidy = TRUE
-                        #, tidy.opts = list(comment = FALSE)
-                        #, dpi = 300
-                        #, fig.width = 7
-                        )
-  
-  # kableExtra options --------
-  
-  bs_style <- c("striped")
+## report prep-------
+tar_load_everything(store = tars$report_prep$store)
 
-  options(kable_styling_bootstrap_options = bs_style)
+# options -------
+options(scipen = 999)
 
-  #sa state outline
-  sa <- sfarrow::st_read_parquet(fs::path("H:"
-                                          , "data"
-                                          , "vector"
-                                          , "sa.parquet"
-                                          )
-                                 ) %>%
-    sf::st_transform(crs = settings$epsg_proj) %>%
-    sf::st_make_valid()
-  
-  
-  #--------options-------
+## knitr--------
 
-  options(knitr.kable.NA = ""
-          , knitr.duplicate.label = "allow"
-          )
-  
-  # tmap mode - overrides "view" set in 0010_setup
-  tmap::tmap_mode("view")
-    
-  ##or set manually
-  if(FALSE) use_tmap_mode <- "plot"
-  
-  terra::terraOptions(progress = 0) #suppress progress bars
-  
+knitr::opts_knit$set(eval.after = "fig.cap")
+
+options(knitr.kable.NA = ""
+        , knitr.duplicate.label = "allow"
+        )
+
+## chunk -------
+
+knitr::opts_chunk$set(echo = FALSE
+                      , warning = FALSE
+                      , error = FALSE
+                      , message = FALSE
+                      , tidy = TRUE
+                      , tidy.opts = list(comment = FALSE)
+                      #, dpi = 300
+                      #, fig.width = 7
+                      )
+
+## tmap ------
+tmap::tmap_mode("view")
+
+tmap::tmap_options(basemap.server = c("Esri.WorldStreetMap"
+                                      , "Esri.WorldImagery"
+                                      )
+                     , raster.max_cells = c(plot = 1e7, view = 1e6)
+                     )
 
 ```
 
 # Aim {-}
 
-This goal of `envRas` is to create analysis ready raster data for a specific area.
-
-```{r data}
-
-  epoch_dirs <- c(gsub("P3M", "P10Y", settings$sat_seas_cube_dir)
-                  , gsub("P3M__1000", "P10Y__90", settings$cli_seas_cube_dir)
-                  )
-
-  epoch_cube_data <- name_env_tif(epoch_dirs[1]
-                                  , parse = TRUE
-                                  ) %>%
-    dplyr::bind_rows(name_env_tif(epoch_dirs[2]
-                                  , parse = TRUE
-                                  )
-                     ) %>%
-    dplyr::left_join(envRaster::ras_layers %>%
-                       dplyr::select(layer, description, indicates)
-                     ) %>%
-    dplyr::mutate(values = purrr::map(path
-                                      , \(x) terra::values(terra::mask(terra::rast(x)
-                                                                       , mask = settings$boundary
-                                                                       )
-                                                           )
-                                      )
-                  , data = purrr::map(values, \(x) quibble(x, na.rm = TRUE))
-                  , use_name = paste0(layer, " ", season)
-                  , layerid = gsub("[[:punct:]]", "", layer)
-                  , season = factor(season
-                                    , levels = unique(settings$seasons$luseasons$season)
-                                    , ordered = TRUE
-                                    )
-                  ) %>%
-    dplyr::arrange(source, season) %>%
-    tidyr::unnest(cols = c(data))
-  
-  epoch_cube <- terra::rast(epoch_cube_data$path) %>%
-    terra::mask(mask = settings$boundary)
-  
-  names(epoch_cube) <- epoch_cube_data$use_name
-
-```
+This goal of `envRas` is to create analysis ready raster data for South Australia.
