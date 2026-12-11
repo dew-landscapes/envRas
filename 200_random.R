@@ -42,6 +42,7 @@ list(
                , envRaster::prepare_env(set_list = list(extent = settings$extent, grain = settings$grain)
                                         , base_dir = settings$cube_dir
                                         , max_date_only = FALSE
+                                        , exclude_list = list(layer = c("bcdev", "edev", "sdev"))
                                         )
                , format = "parquet"
                )
